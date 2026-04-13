@@ -1,0 +1,274 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  SALES
+  CLIENT
+}
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  WON
+  LOST
+}
+
+enum AdsPlatform {
+  GOOGLE_ADS
+  META_ADS
+  TIKTOK_ADS
+  MANUAL
+}
+
+enum ExternalConnectionStatus {
+  DISCONNECTED
+  CONNECTED
+  ERROR
+  SANDBOX
+}
+
+enum BillingPlan {
+  STARTER
+  PRO
+  AGENCY
+}
+
+model Workspace {
+  id                   Int                    @id @default(autoincrement())
+  name                 String                 @unique
+  billingEmail         String?
+  logoUrl              String?
+  brandPrimaryColor    String                 @default("#123b38")
+  brandAccentColor     String                 @default("#f97316")
+  customDomain         String?
+  currentPlan          BillingPlan            @default(STARTER)
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  subscriptionStatus   String?
+  billingMode          String                 @default("mock")
+  billingCycleAnchor   DateTime?
+  createdAt            DateTime               @default(now())
+  users                User[]
+  leads                Lead[]
+  campaigns            Campaign[]
+  googleAdsConnections GoogleAdsConnection[]
+  metaAdsConnections   MetaAdsConnection[]
+  tikTokAdsConnections TikTokAdsConnection[]
+  marketplaceListings  MarketplaceListing[]
+  leadPurchases        LeadPurchase[]       @relation("BuyerWorkspacePurchases")
+  funnels              Funnel[]
+  analyticsEvents      AnalyticsEvent[]
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  workspaceId   Int?
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         UserRole  @default(CLIENT)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  workspace     Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model Lead {
+  id               Int           @id @default(autoincrement())
+  workspaceId      Int?
+  name             String
+  phone            String?
+  email            String?
+  source           String?
+  dealValue        Float?
+  notes            String?
+  stage            LeadStage     @default(NEW)
+  lastContactedAt  DateTime?
+  lastResponseAt   DateTime?
+  followUpDueAt    DateTime?
+  lastFollowUpSentAt DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  followUps        FollowUpLog[]
+  workspace        Workspace?    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  marketplaceListing MarketplaceListing?
+  purchases        LeadPurchase[]
+}
+
+model FollowUpLog {
+  id        Int      @id @default(autoincrement())
+  leadId    Int
+  channel   String   @default("SYSTEM")
+  message   String
+  sentAt    DateTime @default(now())
+  createdAt DateTime @default(now())
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+}
+
+model Campaign {
+  id               Int         @id @default(autoincrement())
+  workspaceId      Int?
+  name             String
+  platform         String?
+  dailyBudget      Float?
+  spend            Float       @default(0)
+  clicks           Int         @default(0)
+  impressions      Int         @default(0)
+  leads            Int         @default(0)
+  revenue          Float       @default(0)
+  externalId       String?
+  accountId        String?
+  currencyCode     String?
+  status           String?
+  sourcePlatform   AdsPlatform @default(MANUAL)
+  lastSyncedAt     DateTime?
+  syncError        String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  autopilotLogs    AutopilotActionLog[]
+  workspace        Workspace?  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, sourcePlatform, externalId])
+}
+
+model AutopilotActionLog {
+  id             Int      @id @default(autoincrement())
+  campaignId     Int
+  action         String
+  reason         String
+  confidence     Float?
+  previousStatus String?
+  newStatus      String?
+  previousBudget Float?
+  newBudget      Float?
+  executedAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
+  campaign       Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+}
+
+model GoogleAdsConnection {
+  id              Int                      @id @default(autoincrement())
+  workspaceId      Int?
+  customerId      String
+  refreshToken    String?
+  status          ExternalConnectionStatus @default(DISCONNECTED)
+  email           String?
+  managerAccountId String?
+  lastSyncedAt    DateTime?
+  lastError       String?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  workspace       Workspace?               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, customerId])
+}
+
+model MetaAdsConnection {
+  id           Int                      @id @default(autoincrement())
+  workspaceId  Int?
+  accountId    String
+  status       ExternalConnectionStatus @default(DISCONNECTED)
+  accountName  String?
+  lastSyncedAt DateTime?
+  lastError    String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  workspace    Workspace?               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, accountId])
+}
+
+model TikTokAdsConnection {
+  id           Int                      @id @default(autoincrement())
+  workspaceId  Int?
+  advertiserId String
+  status       ExternalConnectionStatus @default(DISCONNECTED)
+  advertiserName String?
+  lastSyncedAt DateTime?
+  lastError    String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  workspace    Workspace?               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, advertiserId])
+}
+
+model MarketplaceListing {
+  id               Int       @id @default(autoincrement())
+  workspaceId      Int
+  leadId           Int       @unique
+  title            String
+  description      String?
+  price            Float
+  commissionRate   Float     @default(10)
+  status           String    @default("ACTIVE")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  lead             Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  purchases        LeadPurchase[]
+}
+
+model LeadPurchase {
+  id                 Int       @id @default(autoincrement())
+  listingId          Int
+  leadId             Int
+  sellerWorkspaceId  Int
+  buyerWorkspaceId   Int
+  price              Float
+  commissionAmount   Float
+  purchasedAt        DateTime  @default(now())
+  lead               Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  listing            MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyerWorkspace     Workspace @relation("BuyerWorkspacePurchases", fields: [buyerWorkspaceId], references: [id], onDelete: Cascade)
+}
+
+model Funnel {
+  id          Int          @id @default(autoincrement())
+  workspaceId Int
+  name        String
+  description String?
+  status      String       @default("DRAFT")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  steps       FunnelStep[]
+}
+
+model FunnelStep {
+  id          Int      @id @default(autoincrement())
+  funnelId    Int
+  type        String
+  title       String
+  description String?
+  position    Int
+  config      Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  funnel      Funnel   @relation(fields: [funnelId], references: [id], onDelete: Cascade)
+
+  @@unique([funnelId, position])
+}
+
+model AnalyticsEvent {
+  id          Int       @id @default(autoincrement())
+  workspaceId Int?
+  eventType   String
+  eventName   String
+  actor       String?
+  path        String?
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}

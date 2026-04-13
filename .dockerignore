@@ -1,0 +1,13 @@
+node_modules
+client/node_modules
+server/node_modules
+client/dist
+.env
+*.log
+server.log
+server-error.log
+client.log
+client-error.log
+client-dev.log
+client-dev.err.log
+dist
