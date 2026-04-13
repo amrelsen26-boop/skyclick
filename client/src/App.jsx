@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 
 const API_URL =
-  typeof window !== 'undefined'
-    ? `${window.location.origin}/api`
-    : 'http://127.0.0.1:5000/api'
+  (import.meta.env.VITE_API_URL?.trim() ||
+    (typeof window !== 'undefined'
+      ? `${window.location.origin}/api`
+      : 'http://127.0.0.1:5000/api')
+  ).replace(/\/$/, '')
+const FRONTEND_ONLY_MODE = import.meta.env.VITE_FRONTEND_ONLY === 'true'
 const AUTH_TOKEN_KEY = 'skyclick_auth_token'
 const AUTH_USER_KEY = 'skyclick_auth_user'
 
@@ -104,6 +107,10 @@ const funnelStepTemplates = [
 ]
 
 function App() {
+  if (FRONTEND_ONLY_MODE) {
+    return <FrontendPreviewApp />
+  }
+
   const [authToken, setAuthToken] = useState('')
   const [sessionUser, setSessionUser] = useState(null)
   const [loginForm, setLoginForm] = useState(emptyLoginForm)
@@ -3319,6 +3326,148 @@ function App() {
                 <p>Status endpoint: <span className="text-white">GET /api/tiktok-ads/status</span></p>
                 <p>Sync endpoint: <span className="text-white">POST /api/tiktok-ads/sync</span></p>
               </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  )
+}
+
+function FrontendPreviewApp() {
+  const previewCampaigns = [
+    { name: 'Ramadan Lead Sprint', spend: '$1,200', revenue: '$4,200', roi: '250%' },
+    { name: 'Meta Retargeting Loop', spend: '$760', revenue: '$2,180', roi: '187%' },
+    { name: 'TikTok UGC Push', spend: '$980', revenue: '$3,050', roi: '211%' },
+  ]
+
+  const previewFeatures = [
+    'CRM pipeline and lead tracking',
+    'Campaign analytics and KPI dashboard',
+    'AI assistant, analyzer, and ads generator',
+    'Workspaces, branding, billing, and marketplace',
+    'Funnels, automations, WhatsApp, and voice flows',
+    'Google, Meta, and TikTok integrations',
+  ]
+
+  return (
+    <main className="min-h-screen bg-slate-950 text-slate-100">
+      <div className="mx-auto max-w-7xl px-6 py-8 sm:px-8 lg:px-12">
+        <div className="rounded-[2rem] border border-amber-300/20 bg-amber-400/10 p-4 text-sm text-amber-100">
+          Frontend preview mode is active. This Vercel deployment is showing the interface only,
+          without the backend, database, or live integrations.
+        </div>
+
+        <section className="mt-6 rounded-[2.5rem] border border-white/10 bg-[linear-gradient(135deg,rgba(15,23,42,0.96),rgba(17,24,39,0.88),rgba(180,83,9,0.18))] p-8 lg:p-12">
+          <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
+            <div>
+              <div className="inline-flex rounded-full border border-emerald-300/20 bg-emerald-400/10 px-4 py-2 text-xs uppercase tracking-[0.32em] text-emerald-200">
+                SkyClick Agency OS
+              </div>
+              <h1 className="mt-6 max-w-3xl text-5xl font-semibold leading-tight text-white">
+                Fullstack agency operating system, now published as a frontend preview.
+              </h1>
+              <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">
+                Use this temporary Vercel deployment to review the product structure, landing
+                experience, dashboards, and feature map until the full backend is deployed on a
+                real server with PostgreSQL and live credentials.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a
+                  href="#preview-dashboard"
+                  className="rounded-2xl bg-emerald-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-emerald-300"
+                >
+                  Explore Preview
+                </a>
+                <a
+                  href="#launch-checklist"
+                  className="rounded-2xl border border-white/15 bg-white/5 px-5 py-3 font-semibold text-white transition hover:bg-white/10"
+                >
+                  Launch Checklist
+                </a>
+              </div>
+            </div>
+
+            <div className="rounded-[2rem] border border-white/10 bg-slate-950/70 p-6">
+              <p className="text-sm uppercase tracking-[0.24em] text-slate-400">Preview Snapshot</p>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <MetricCard label="Mode" value="Frontend Only" />
+                <MetricCard label="Hosting" value="Vercel" />
+                <MetricCard label="Backend" value="Not Connected" />
+                <MetricCard label="Database" value="Not Connected" />
+                <MetricCard label="CRM Boards" value="6 Stages" />
+                <MetricCard label="Integrations" value="7 Modules" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="preview-dashboard" className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="rounded-[2rem] border border-white/10 bg-slate-900/70 p-6">
+            <p className="text-sm uppercase tracking-[0.24em] text-slate-400">Preview Dashboard</p>
+            <h2 className="mt-4 text-3xl font-semibold text-white">Campaign performance snapshot</h2>
+            <div className="mt-6 grid gap-3 md:grid-cols-4">
+              <StatCard label="Revenue" value="$9,430" />
+              <StatCard label="Spend" value="$2,940" />
+              <StatCard label="ROI" value="220%" />
+              <StatCard label="Leads" value="146" />
+            </div>
+            <div className="mt-6 grid gap-4">
+              {previewCampaigns.map((campaign) => (
+                <div
+                  key={campaign.name}
+                  className="rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <p className="text-lg font-semibold text-white">{campaign.name}</p>
+                      <p className="mt-2 text-sm text-slate-400">
+                        Preview card only. Live calculations return once the backend is deployed.
+                      </p>
+                    </div>
+                    <div className="grid gap-2 text-right text-sm text-slate-300">
+                      <span>Spend: {campaign.spend}</span>
+                      <span>Revenue: {campaign.revenue}</span>
+                      <span>ROI: {campaign.roi}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-[2rem] border border-white/10 bg-slate-900/70 p-6">
+            <p className="text-sm uppercase tracking-[0.24em] text-slate-400">Included Modules</p>
+            <div className="mt-5 grid gap-3">
+              {previewFeatures.map((feature) => (
+                <div
+                  key={feature}
+                  className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-200"
+                >
+                  {feature}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="launch-checklist" className="mt-8 rounded-[2rem] border border-white/10 bg-slate-900/70 p-6">
+          <p className="text-sm uppercase tracking-[0.24em] text-slate-400">What Comes Next</p>
+          <h2 className="mt-4 text-3xl font-semibold text-white">To make the full product live</h2>
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5">
+              <p className="text-lg font-semibold text-white">Deploy backend and PostgreSQL</p>
+              <p className="mt-3 text-sm leading-7 text-slate-300">
+                The full system needs Express, Prisma, and PostgreSQL on a real host such as a VPS,
+                Railway, Render, or a managed cloud platform.
+              </p>
+            </div>
+            <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5">
+              <p className="text-lg font-semibold text-white">Add production environment values</p>
+              <p className="mt-3 text-sm leading-7 text-slate-300">
+                Fill `DATABASE_URL`, `JWT_SECRET`, `PUBLIC_BASE_URL`, and the live credentials for
+                OpenAI, Stripe, WhatsApp, Twilio, Meta, TikTok, and Google Ads.
+              </p>
             </div>
           </div>
         </section>
